@@ -1,0 +1,563 @@
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Daily Note Cards</title><meta name="claude:search" content="Mobile app that asks 'How are you today?' with six hand-drawn faces. Tap a face to draw a paper note card with a positive message for that mood, then put the card back. Blue ink doodle style on paper, like a little book of thoughts or a message box.">
+<meta name="claude:viewport-fit-sides" content="cover">
+
+<style>
+/* Layout: one phone column, handwritten title, 3x2 grid of faces; the note card slides up from the bottom like a paper card. */
+:root {
+  --paper: #f6f4ee;
+  --ink: #2b32b8;
+  --ink-soft: #5b61c9;
+  --text: #23244a;
+  --shadow: rgba(35, 36, 74, .22);
+  --m-alegre: #fbe9a6;
+  --m-neutro: #cfe8c8;
+  --m-cansado: #c6def2;
+  --m-triste: #ddd0f0;
+  --m-ansioso: #f9d9b4;
+  --m-irritado: #f6c6bd;
+  --font-hand: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+  --font-card: "Lora", Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #14152b;
+    --ink: #8f95ff;
+    --ink-soft: #6f75e0;
+    --text: #eceaff;
+    --shadow: rgba(0, 0, 0, .55);
+    --m-alegre: #5c5026;
+    --m-neutro: #2f4a33;
+    --m-cansado: #2b4560;
+    --m-triste: #473a63;
+    --m-ansioso: #624229;
+    --m-irritado: #62312c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #14152b;
+  --ink: #8f95ff;
+  --ink-soft: #6f75e0;
+  --text: #eceaff;
+  --shadow: rgba(0, 0, 0, .55);
+  --m-alegre: #5c5026;
+  --m-neutro: #2f4a33;
+  --m-cansado: #2b4560;
+  --m-triste: #473a63;
+  --m-ansioso: #624229;
+  --m-irritado: #62312c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { height: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--font-hand);
+  padding-block: 28px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow-x: hidden;
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+main {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+}
+h1 {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: clamp(2.4rem, 11vw, 3.2rem);
+  line-height: 1.05;
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+  transform: rotate(-1.5deg);
+}
+.sub {
+  margin: -16px 0 0;
+  font-size: 1.35rem;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px 12px;
+}
+.face {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.face svg {
+  width: 100%;
+  max-width: 112px;
+  height: auto;
+  overflow: visible;
+  transition: transform .18s ease;
+}
+.face:nth-child(odd) svg { transform: rotate(-3deg); }
+.face:nth-child(even) svg { transform: rotate(2.5deg); }
+.face:hover svg, .face:focus-visible svg { transform: rotate(0) scale(1.07); }
+.face:active svg { transform: scale(.94); }
+.face:focus-visible { outline: 3px dashed var(--ink); outline-offset: 6px; border-radius: 16px; }
+.face .lbl { font-size: 1.5rem; font-weight: 700; line-height: 1; }
+.face .fill { fill: transparent; transition: fill .2s ease; }
+.face:hover .fill, .face:focus-visible .fill { fill: var(--c); }
+.ink { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.dot { fill: currentColor; stroke: none; }
+
+.hint { margin: 0; font-size: 1.3rem; color: var(--ink-soft); text-align: center; }
+
+}
+
+
+.install-area { display:flex; flex-direction:column; align-items:center; gap:5px; margin-top:-18px; }
+.installbtn { border-bottom-style:solid; }
+.install-help { margin:0; max-width:32ch; text-align:center; font-size:1.05rem; line-height:1.2; color:var(--ink-soft); }
+/* note card */
+.scrim {
+  position: fixed; inset: 0;
+  background: rgba(20, 21, 43, .38);
+  opacity: 0; pointer-events: none;
+  transition: opacity .3s ease;
+  z-index: 20;
+}
+.scrim.on { opacity: 1; pointer-events: auto; }
+.card {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  margin: 0 auto;
+  width: min(100%, 460px);
+  z-index: 30;
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 6px 6px 0 0;
+  padding: 26px max(22px, env(safe-area-inset-right, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)) max(22px, env(safe-area-inset-left, 0px));
+  box-shadow: 0 -10px 30px var(--shadow);
+  transform: translateY(105%) rotate(1.2deg);
+  transition: transform .45s cubic-bezier(.2, .9, .25, 1);
+  visibility: hidden;
+}
+.card.on { transform: translateY(0) rotate(0); visibility: visible; }
+.card:not(.on) { transition: transform .35s ease-in, visibility 0s .35s; }
+.card::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.025) 0 1px, transparent 1px 3px),
+    radial-gradient(rgba(255,255,255,.18) 1px, transparent 1.5px);
+  background-size: auto, 7px 7px;
+}
+.card[data-mood="alegre"] { --bg: var(--m-alegre); }
+.card[data-mood="neutro"] { --bg: var(--m-neutro); }
+.card[data-mood="cansado"] { --bg: var(--m-cansado); }
+.card[data-mood="triste"] { --bg: var(--m-triste); }
+.card[data-mood="ansioso"] { --bg: var(--m-ansioso); }
+.card[data-mood="irritado"] { --bg: var(--m-irritado); }
+.card .tag { position: relative; margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--ink); text-align: center; }
+.card .phrase {
+  position: relative;
+  margin: 10px 0 24px;
+  font-family: var(--font-card);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.3rem, 5.6vw, 1.65rem);
+  line-height: 1.4;
+  text-wrap: pretty;
+  min-height: 5.6em;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.card .back {
+  position: relative;
+  width: 100%;
+  appearance: none;
+  border: 2.5px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 1.65rem;
+  padding: 8px 16px 10px;
+  border-radius: 14px 18px 12px 20px;
+  cursor: pointer;
+}
+.card .back:hover { background: rgba(255,255,255,.28); }
+.card .back:focus-visible { outline: 3px dashed var(--ink); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .card, .scrim, .face svg { transition: none !important; }
+}
+</style>
+
+</head>
+<body>
+<main>
+  <div>
+    <h1>How are you today?</h1>
+  </div>
+  <p class="sub">Tap a face and draw a card.</p>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="rabisco"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4"/></filter>
+  </svg>
+
+  <div class="grid" id="grid"></div>
+  <p class="hint">Then just put it back in the box.</p>
+
+  <div class="install-area" id="installArea" hidden>
+    <button class="pixbtn installbtn" id="installBtn" type="button">＋ Add to Home Screen</button>
+    <p class="install-help" id="installHelp" role="status" aria-live="polite"></p>
+  </div>
+  
+</main>
+
+<div class="scrim" id="scrim"></div>
+<section class="card" id="card" data-mood="alegre" role="dialog" aria-modal="true" aria-labelledby="tag" aria-hidden="true">
+  <p class="tag" id="tag"></p>
+  <p class="phrase" id="phrase" aria-live="polite"></p>
+  <button class="back" id="back" type="button">Put card back</button>
+</section>
+
+<script>
+(function () {
+  var MOODS = [
+    { id: 'alegre', label: 'Happy', tag: 'Happy day', color: 'var(--m-alegre)',
+      face: '<path class="ink" d="M34 44v10M66 44v10"/><path class="ink" d="M30 66q20 22 42 0"/>',
+      phrases: [
+        'Hold on to this day in your memory. It\'s yours.',
+        'Joy deserves to be noticed too. Breathe and enjoy it.',
+        'Being grateful for what you have helps you see more good.',
+        'So glad you\'re doing well. Tell someone about it, too.',
+        'That smile is already halfway to a good tomorrow.',
+        'Today even the little things are worth celebrating.',
+        'Take this energy to someone who needs it today.',
+        'You earned this good moment.',
+        'Happiness doesn\'t shrink when you share it.',
+        'Write down what made you feel good today. It\'ll come in handy later.',
+        'A good day starts with one small good choice.',
+        'You\'re on the right track, and your smile shows it.',
+        'The world feels a little lighter today, doesn\'t it? Enjoy it.',
+        'Saying thank you out loud makes the joy go further.',
+        'Send someone a sweet message. Joy is contagious.',
+        'You planted good things, and now you\'re harvesting them.',
+        'Dance, sing, laugh. Nobody needs to be watching.',
+        'Remember this feeling on the heavier days.',
+        'Life has days like this, and you made your way to one.',
+        'Celebrate without guilt. You\'ve earned it.',
+        'A good day is also made of small wins.',
+        'Your joy brightens more people than you imagine.',
+        'Use this good energy to start that thing you\'ve been putting off.',
+        'Laughing at yourself is one of the best medicines.',
+        'So much good is happening right now. Look around.',
+        'May this be one of those days you tell stories about.',
+        'Save a little piece of this joy for tomorrow.',
+        'You\'re good company for yourself today.',
+        'One sincere smile can change a whole room.',
+        'Today, what matters most is feeling that all is well.'
+      ] },
+    { id: 'neutro', label: 'Okay', tag: 'Easy day', color: 'var(--m-neutro)',
+      face: '<path class="ink" d="M34 44v10M66 44v10"/><path class="ink" d="M32 70h38"/>',
+      phrases: [
+        'A quiet day is a good day too.',
+        'Not every day needs a big event.',
+        'Notice one simple thing around you right now.',
+        'Being at peace is already a lot.',
+        'A coffee, a window, one minute. That can be enough.',
+        'Today you can pick one small thing and do it with care.',
+        'Feeling light is an achievement too.',
+        'Curiosity is a nice way to start: what would you like to learn today?',
+        'There\'s still room in the day for a nice surprise.',
+        'Make yourself comfortable. There\'s no rush at all.',
+        'The day is calm. How about noticing the sounds around you?',
+        'An ordinary day can hold a beautiful moment.',
+        'Breathe slowly and feel your body, without asking anything of it.',
+        'Routine is also a way of taking care of yourself.',
+        'Today you can simply be, with nothing to prove.',
+        'Look out the window for a minute. That\'s all.',
+        'Balance is made of days like this one.',
+        'How about chatting with someone about nothing in particular?',
+        'A short walk can make the day more interesting.',
+        'Today\'s calm is the foundation for tomorrow\'s busy days.',
+        'Pick a mellow song and let the day flow.',
+        'Little breaks make the day nicer.',
+        'Everything is fine just the way it is. Carry on.',
+        'Today is a good day to tidy a drawer or an idea.',
+        'Doing a little with attention beats doing a lot in a hurry.',
+        'How about writing down one thing you\'re grateful for today?',
+        'A neutral day is also a rest day for your emotions.',
+        'Use this gentle pace to think about what you want.',
+        'A good chat or a warm cup of tea is enough to make the day good.',
+        'You don\'t need to feel anything special to be okay.'
+      ] },
+    { id: 'cansado', label: 'Tired', tag: 'Tired day', color: 'var(--m-cansado)',
+      face: '<path class="ink" d="M27 50q7 6 14 0M59 50q7 6 14 0"/><ellipse class="ink" cx="50" cy="72" rx="7" ry="9"/>',
+      phrases: [
+        'Resting isn\'t wasting time. It\'s recharging.',
+        'Doing what you can is already enough.',
+        'Your body is asking for a break. Listen to it.',
+        'Today, even the bare minimum counts as a win.',
+        'Go to bed early if you can. Tomorrow will thank you.',
+        'You don\'t have to handle everything today.',
+        'Drink some water and stretch your shoulders. That\'s all for now.',
+        'Being tired is a sign that you tried.',
+        'Slow still gets you there.',
+        'You can slow down. The world can wait a few minutes.',
+        'Close your eyes for a minute. Your body will thank you.',
+        'Today you can be your own caretaker.',
+        'Tiredness isn\'t laziness. It\'s a message from your body.',
+        'A short nap can save the afternoon.',
+        'Say no to one more thing today, guilt-free.',
+        'Those who rest well do better afterward.',
+        'You\'ve been carrying a lot. You can set some of it down.',
+        'Breathe slowly and let your shoulders drop.',
+        'A warm bath or a cup of tea might help.',
+        'You don\'t need to be productive all the time.',
+        'Resting is part of the work too.',
+        'Doing less today is a way of caring for tomorrow.',
+        'Your worth doesn\'t depend on how much you do in a day.',
+        'If you can, turn in early. The world will still be there tomorrow.',
+        'A break is fuel, not waste.',
+        'One thing at a time. The other one can wait.',
+        'Put your phone aside for a bit and rest your eyes.',
+        'Even machines need to shut down sometimes.',
+        'You deserve an evening with no demands.',
+        'Today, your best might simply be making it to the end of the day.'
+      ] },
+    { id: 'triste', label: 'Sad', tag: 'Sad day', color: 'var(--m-triste)',
+      face: '<path class="ink" d="M34 46v8M66 46v8"/><path class="ink" d="M32 74q18 -18 38 0"/>',
+      phrases: [
+        'It\'s okay not to be okay. This will pass, too.',
+        'Be gentle with yourself today, as you would be with a friend.',
+        'Feeling sad doesn\'t make you weak. It makes you human.',
+        'Talk to someone you trust. You don\'t have to carry this alone.',
+        'Hard days don\'t last forever.',
+        'Crying can cleanse, too. Let it come, if you need to.',
+        'Tomorrow the light will come in differently.',
+        'A hug, a song, a short walk. Pick one.',
+        'You\'ve been through hard days before, and you made it here.',
+        'Today is just today. Take care of what you can.',
+        'You\'re not alone, even when it feels like you are.',
+        'It hurts because it matters. That says something beautiful about you.',
+        'Give your heart some time. It\'s putting itself back together.',
+        'A little sunshine might open a small crack of light.',
+        'Asking for help is an act of courage.',
+        'Not every day will be easy, but not every day will be like this.',
+        'Drink some water, eat something, rest. Take care of the basics.',
+        'Your feelings are valid, every one of them.',
+        'Listen to a song that feels like a hug.',
+        'One small task can give you a sense of movement.',
+        'You have worth, even on days when you don\'t feel it.',
+        'The people who love you would want to be close right now. Call someone.',
+        'Sadness is a wave. It rises, but it also falls.',
+        'Write down what you\'re feeling. Sometimes words bring relief.',
+        'You deserve the same kindness you give to others.',
+        'Cloudy days are part of life\'s weather, too.',
+        'You don\'t need to explain your sadness for it to be real.',
+        'Breathe. One day at a time is already great.',
+        'Hope comes back slowly, and almost always without warning.',
+        'If it stays heavy for a long time, seeing a professional can help.'
+      ] },
+    { id: 'ansioso', label: 'Anxious', tag: 'Anxious day', color: 'var(--m-ansioso)',
+      face: '<path class="ink" d="M26 40l15 -5M74 40l-15 -5"/><path class="dot" d="M34 52a2.2 2.2 0 1 0 .01 0M66 52a2.2 2.2 0 1 0 .01 0"/><path class="ink" d="M32 72q6 -8 12 0t12 0t12 0"/><path class="ink" d="M86 30q5 8 0 12q-5 -4 0 -12z"/>',
+      phrases: [
+        'Take a deep breath: four seconds in, six seconds out.',
+        'One step at a time. Just the next one is enough.',
+        'Come back to now: what can you see, hear and feel this minute?',
+        'Not every thought needs an answer.',
+        'You don\'t have to solve everything today.',
+        'Write down what\'s worrying you. It gets smaller on paper.',
+        'Your feet are on the ground. Feel the support.',
+        'What\'s in your control? Start with just that.',
+        'Anxiety warns you, but it doesn\'t decide.',
+        'Drop your shoulders. They were creeping up without you noticing.',
+        'Name what you feel: "I\'m anxious." That alone lightens the load.',
+        'The future hasn\'t happened yet. Stay here, in the present.',
+        'Look for five things around you and count them one by one.',
+        'You\'ve already gotten through many things you thought you couldn\'t.',
+        'Break the task into tiny pieces. The first one is small.',
+        'Sipping water slowly can calm you, too.',
+        'Worry won\'t fix tomorrow, but it does take away today\'s peace.',
+        'Breathe in through your nose, out through your mouth. Repeat three times.',
+        'Not everything fear tells you will happen.',
+        'A short walk helps clear your head.',
+        'You don\'t need to have all the answers right now.',
+        'Leave what isn\'t urgent for later.',
+        'Your best is already enough.',
+        'Talking to someone you trust brings relief.',
+        'Feel the air going in and out. Just that.',
+        'A short list helps: three things for today, nothing more.',
+        'Calm returns when we stop chasing after it.',
+        'You\'re safer than your mind thinks.',
+        'Stretch your neck, unclench your jaw, breathe.',
+        'Today is one step. Tomorrow is another.'
+      ] },
+    { id: 'irritado', label: 'Angry', tag: 'Angry day', color: 'var(--m-irritado)',
+      face: '<path class="ink" d="M24 38l16 8M76 38l-16 8"/><path class="dot" d="M34 54a2.2 2.2 0 1 0 .01 0M66 54a2.2 2.2 0 1 0 .01 0"/><path class="ink" d="M34 74q16 -10 32 0"/>',
+      phrases: [
+        'Breathe before you reply. The reply will be better.',
+        'Not everything needs your energy today.',
+        'Let go of what isn\'t in your hands.',
+        'Anger is information. Find out what it\'s telling you.',
+        'Count to ten. If you need to, count to twenty.',
+        'Step out for a bit, drink some water, come back with a lighter head.',
+        'Patience is strength, too.',
+        'You can disagree without losing your cool.',
+        'Moving your body helps melt the tension.',
+        'Tomorrow this problem will look smaller.',
+        'Take a quick walk. Fresh air cools your head.',
+        'You can step away from the situation for a minute.',
+        'Choose your battles. Maybe this one doesn\'t need you.',
+        'Speak slower and softer. The tension will ease.',
+        'Not everyone will act the way you\'d like, and that\'s okay.',
+        'Take three deep breaths before you open your mouth.',
+        'Your peace is worth more than being right just now.',
+        'Write down what\'s bugging you. Then tear up the paper.',
+        'Irritation passes faster when we don\'t feed it.',
+        'Remember what truly matters today.',
+        'Unclench your jaw and relax your face.',
+        'You have the right to feel angry, and you choose what to do with it.',
+        'An upbeat song can help flip the switch.',
+        'A glass of cold water can help you start over, too.',
+        'Don\'t take everything personally.',
+        'Give yourself some time before dealing with what upset you.',
+        'Understanding someone doesn\'t mean agreeing with them.',
+        'How about turning this energy into a quick cleanup or a workout?',
+        'Patience grows with practice. Today is practice.',
+        'After the storm, the view is clearer.'
+      ] }
+  ];
+
+  var last = {};
+  var grid = document.getElementById('grid');
+  var card = document.getElementById('card');
+  var scrim = document.getElementById('scrim');
+  var tag = document.getElementById('tag');
+  var phrase = document.getElementById('phrase');
+  var back = document.getElementById('back');
+  var opener = null;
+
+  function faceSvg(m) {
+    return '<svg viewBox="0 0 100 100" aria-hidden="true" style="--c:' + m.color + '">' +
+      '<g filter="url(#rabisco)">' +
+      '<path class="fill" d="M50 10C74 8 92 28 91 52C90 76 72 92 49 91C26 90 9 73 10 50C11 28 28 11 50 10z"/>' +
+      '<path class="ink" d="M50 9C74 7 93 28 91 52C89 77 72 93 48 91C25 89 8 72 10 49C12 27 30 11 54 10"/>' +
+      m.face + '</g></svg>';
+  }
+
+  MOODS.forEach(function (m) {
+    var b = document.createElement('button');
+    b.className = 'face';
+    b.type = 'button';
+    b.setAttribute('aria-label', m.label);
+    b.innerHTML = faceSvg(m) + '<span class="lbl">' + m.label + '</span>';
+    b.addEventListener('click', function () { openCard(m, b); });
+    grid.appendChild(b);
+  });
+
+  function pick(m) {
+    var n = m.phrases.length, i;
+    do { i = Math.floor(Math.random() * n); } while (n > 1 && i === last[m.id]);
+    last[m.id] = i;
+    return m.phrases[i];
+  }
+
+  function openCard(m, btn) {
+    opener = btn;
+    card.setAttribute('data-mood', m.id);
+    tag.textContent = m.tag;
+    phrase.textContent = pick(m);
+    card.setAttribute('aria-hidden', 'false');
+    card.classList.add('on');
+    scrim.classList.add('on');
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+    setTimeout(function () { back.focus(); }, 60);
+  }
+
+  function closeCard() {
+    card.classList.remove('on');
+    scrim.classList.remove('on');
+    card.setAttribute('aria-hidden', 'true');
+    if (opener) opener.focus();
+  }
+
+  back.addEventListener('click', closeCard);
+  scrim.addEventListener('click', closeCard);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && card.classList.contains('on')) closeCard();
+  });
+
+  /* Pix copy and paste: paste here the full code generated by your bank app. */
+  var PIX_CODE = '00020126360014br.gov.bcb.pix0114+551699318591427600016BR.COM.PAGSEGURO01366A6F709C-0070-400B-BD56-F144AFAC78DC5204000053039865802BR5923FABIANO ROGERIO PEREIRA6014Ribeirao Preto62290525PAGS0000000002612211534346304C621';
+
+  var pixBtn = document.getElementById('pix');
+  var pixMsg = document.getElementById('pixmsg');
+  var pixCode = document.getElementById('pixcode');
+  var pixTimer;
+
+  function say(text) {
+    pixMsg.textContent = text;
+    pixMsg.classList.add('on');
+    clearTimeout(pixTimer);
+    pixTimer = setTimeout(function () { pixMsg.classList.remove('on'); }, 9000);
+  }
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function copied() {
+    pixCode.hidden = true;
+    say('Pix code copied! Paste it into your bank app and give any amount you like. Thank you so much 🙏');
+  }
+  function manual() {
+    pixCode.value = PIX_CODE;
+    pixCode.hidden = false;
+    pixCode.focus();
+    pixCode.select();
+    say('Automatic copy didn\'t work. Copy the code below and paste it into your bank app.');
+  }
+  function fallbackCopy() { if (legacyCopy(PIX_CODE)) copied(); else manual(); }
+
+  pixBtn.addEventListener('click', function () {
+    if (!PIX_CODE) { say('Pix hasn\'t been set up yet.'); return; }
+    try {
+      navigator.clipboard.writeText(PIX_CODE).then(copied, fallbackCopy);
+    } catch (e) {
+      fallbackCopy();
+    }
+  });
+})();
+</script>
+
+</body></html>
